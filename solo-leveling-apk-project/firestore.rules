@@ -1,0 +1,307 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Global Hardened Helpers ----------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email.lower() == 'lochanmeherkhaspa0419@gmail.com'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidRankId(rank) {
+      return rank in ['E', 'D', 'C', 'B', 'A', 'S', 'NATIONAL', 'MONARCH'];
+    }
+
+    function isValidAttributes(attrs) {
+      return attrs is map
+        && attrs.keys().hasAll(['STR', 'VIT', 'AGI', 'INT', 'PER'])
+        && attrs.keys().hasOnly(['STR', 'VIT', 'AGI', 'INT', 'PER'])
+        && attrs.STR is number && attrs.STR >= 0 && attrs.STR <= 10000
+        && attrs.VIT is number && attrs.VIT >= 0 && attrs.VIT <= 10000
+        && attrs.AGI is number && attrs.AGI >= 0 && attrs.AGI <= 10000
+        && attrs.INT is number && attrs.INT >= 0 && attrs.INT <= 10000
+        && attrs.PER is number && attrs.PER >= 0 && attrs.PER <= 10000;
+    }
+
+    function isValidHunterSummary(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'photoURL', 'hunterName',
+          'equippedTitle', 'rankId', 'level', 'totalXP', 'streakDays',
+          'longestStreak', 'totalWorkouts', 'totalVolumeKg', 'totalPRs',
+          'totalQuestsCompleted', 'achievementsCount', 'programsCount',
+          'unit', 'lastActiveDate', 'lastWorkoutName', 'lastWorkoutAt',
+          'attributes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL', 'hunterName',
+          'equippedTitle', 'rankId', 'level', 'totalXP', 'streakDays',
+          'longestStreak', 'totalWorkouts', 'totalVolumeKg', 'totalPRs',
+          'totalQuestsCompleted', 'achievementsCount', 'programsCount',
+          'unit', 'lastActiveDate', 'lastWorkoutName', 'lastWorkoutAt',
+          'attributes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && data.hunterName is string && data.hunterName.size() <= 80
+        && data.equippedTitle is string && data.equippedTitle.size() <= 80
+        && data.rankId is string && isValidRankId(data.rankId)
+        && data.level is number && data.level >= 1 && data.level <= 999
+        && data.totalXP is number && data.totalXP >= 0 && data.totalXP <= 100000000
+        && data.streakDays is number && data.streakDays >= 0 && data.streakDays <= 36500
+        && data.longestStreak is number && data.longestStreak >= 0 && data.longestStreak <= 36500
+        && data.totalWorkouts is number && data.totalWorkouts >= 0 && data.totalWorkouts <= 100000
+        && data.totalVolumeKg is number && data.totalVolumeKg >= 0 && data.totalVolumeKg <= 1000000000
+        && data.totalPRs is number && data.totalPRs >= 0 && data.totalPRs <= 1000000
+        && data.totalQuestsCompleted is number && data.totalQuestsCompleted >= 0 && data.totalQuestsCompleted <= 1000000
+        && data.achievementsCount is number && data.achievementsCount >= 0 && data.achievementsCount <= 500
+        && data.programsCount is number && data.programsCount >= 0 && data.programsCount <= 100
+        && data.unit in ['kg', 'lb']
+        && data.lastActiveDate is string && data.lastActiveDate.size() <= 20
+        && data.lastWorkoutName is string && data.lastWorkoutName.size() <= 120
+        && data.lastWorkoutAt is string && data.lastWorkoutAt.size() <= 40
+        && isValidAttributes(data.attributes)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCloudState(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'version', 'profile', 'customExercises', 'gymProfiles',
+          'programs', 'dailyQuests', 'questLogs', 'claimedGateIds',
+          'unlockedAchievements', 'bodyMetrics', 'totalQuestsCompleted',
+          'totalRirLoggedSets', 'exerciseRecords', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'version', 'profile', 'customExercises', 'gymProfiles',
+          'programs', 'dailyQuests', 'questLogs', 'claimedGateIds',
+          'unlockedAchievements', 'bodyMetrics', 'totalQuestsCompleted',
+          'totalRirLoggedSets', 'exerciseRecords', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.version is number && data.version >= 1 && data.version <= 100
+        && data.profile is map
+        && data.customExercises is list && data.customExercises.size() <= 200
+          && (data.customExercises.size() == 0 || data.customExercises[0] is map)
+        && data.gymProfiles is list && data.gymProfiles.size() <= 50
+          && (data.gymProfiles.size() == 0 || data.gymProfiles[0] is map)
+        && data.programs is list && data.programs.size() <= 50
+          && (data.programs.size() == 0 || data.programs[0] is map)
+        && data.dailyQuests is list && data.dailyQuests.size() <= 100
+          && (data.dailyQuests.size() == 0 || data.dailyQuests[0] is map)
+        && data.questLogs is map
+        && data.claimedGateIds is list && data.claimedGateIds.size() <= 500
+          && (data.claimedGateIds.size() == 0 || data.claimedGateIds[0] is string)
+        && data.unlockedAchievements is map
+        && data.bodyMetrics is list && data.bodyMetrics.size() <= 365
+          && (data.bodyMetrics.size() == 0 || data.bodyMetrics[0] is map)
+        && data.totalQuestsCompleted is number && data.totalQuestsCompleted >= 0 && data.totalQuestsCompleted <= 1000000
+        && data.totalRirLoggedSets is number && data.totalRirLoggedSets >= 0 && data.totalRirLoggedSets <= 10000000
+        && data.exerciseRecords is map
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSessionRecord(data, userId, sessionId) {
+      return data.keys().hasAll([
+          'ownerId', 'sessionId', 'programId', 'templateId', 'name',
+          'startedAt', 'completedAt', 'durationSec', 'totalVolumeKg',
+          'completedSets', 'prCount', 'xpTotal', 'exercises', 'xpEarned',
+          'statGains', 'notes', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'sessionId', 'programId', 'templateId', 'name',
+          'startedAt', 'completedAt', 'durationSec', 'totalVolumeKg',
+          'completedSets', 'prCount', 'xpTotal', 'exercises', 'xpEarned',
+          'statGains', 'notes', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isValidId(data.sessionId)
+        && data.sessionId == sessionId
+        && data.programId is string && data.programId.size() <= 128
+        && data.templateId is string && data.templateId.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.startedAt is string && data.startedAt.size() <= 40
+        && data.completedAt is string && data.completedAt.size() <= 40
+        && data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 86400
+        && data.totalVolumeKg is number && data.totalVolumeKg >= 0 && data.totalVolumeKg <= 1000000
+        && data.completedSets is number && data.completedSets >= 0 && data.completedSets <= 500
+        && data.prCount is number && data.prCount >= 0 && data.prCount <= 200
+        && data.xpTotal is number && data.xpTotal >= 0 && data.xpTotal <= 1000000
+        && data.exercises is list && data.exercises.size() <= 30
+          && (data.exercises.size() == 0 || data.exercises[0] is map)
+        && data.xpEarned is map
+        && data.statGains is map
+        && data.notes is string && data.notes.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidActivityEvent(data) {
+      return data.keys().hasAll([
+          'ownerId', 'email', 'hunterName', 'type', 'summary', 'value', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'email', 'hunterName', 'type', 'summary', 'value', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.email == request.auth.token.email
+        && data.hunterName is string && data.hunterName.size() <= 80
+        && data.type in ['account_linked', 'workout_completed', 'level_up', 'rank_up', 'cloud_sync']
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 240
+        && data.value is number && data.value >= 0 && data.value <= 1000000000
+        && data.createdAt is timestamp;
+    }
+
+    // ---------- Locked Admin Collection ----------
+    match /admins/{userId} {
+      allow read, write: if false;
+    }
+
+    // ---------- Hunter Summary Collection (PII Protected) ----------
+    match /hunters/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidHunterSummary(incoming(), userId)
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isValidHunterSummary(incoming(), userId)
+        && (
+          (isOwner(userId)
+            && incoming().uid == existing().uid
+            && incoming().createdAt == existing().createdAt
+            && incoming().email == request.auth.token.email
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'email', 'displayName', 'photoURL', 'hunterName', 'equippedTitle',
+              'rankId', 'level', 'totalXP', 'streakDays', 'longestStreak',
+              'totalWorkouts', 'totalVolumeKg', 'totalPRs',
+              'totalQuestsCompleted', 'achievementsCount', 'programsCount',
+              'unit', 'lastActiveDate', 'lastWorkoutName', 'lastWorkoutAt',
+              'attributes', 'updatedAt'
+            ])
+          )
+          || isAdmin()
+        );
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      // ---------- Full Cloud State Subcollection ----------
+      match /cloudState/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isValidId(userId) && docId == 'main'
+          && isOwner(userId)
+          && isValidCloudState(incoming(), userId)
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/hunters/$(userId));
+
+        allow update: if isValidId(userId) && docId == 'main'
+          && isValidCloudState(incoming(), userId)
+          && (
+            (isOwner(userId)
+              && incoming().ownerId == existing().ownerId
+              && incoming().updatedAt == request.time
+              && exists(/databases/$(database)/documents/hunters/$(userId))
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'version', 'profile', 'customExercises', 'gymProfiles',
+                'programs', 'dailyQuests', 'questLogs', 'claimedGateIds',
+                'unlockedAchievements', 'bodyMetrics', 'totalQuestsCompleted',
+                'totalRirLoggedSets', 'exerciseRecords', 'updatedAt'
+              ])
+            )
+            || isAdmin()
+          );
+
+        allow delete: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+      }
+
+      // ---------- Workout Sessions Subcollection ----------
+      match /sessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isValidId(userId) && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidSessionRecord(incoming(), userId, sessionId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/hunters/$(userId));
+
+        allow update: if isValidId(userId) && isValidId(sessionId)
+          && isValidSessionRecord(incoming(), userId, sessionId)
+          && (
+            (isOwner(userId)
+              && incoming().ownerId == existing().ownerId
+              && incoming().sessionId == existing().sessionId
+              && incoming().createdAt == existing().createdAt
+              && exists(/databases/$(database)/documents/hunters/$(userId))
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'name', 'notes', 'exercises', 'totalVolumeKg', 'completedSets', 'prCount', 'xpTotal', 'xpEarned', 'statGains'
+              ])
+            )
+            || isAdmin()
+          );
+
+        allow delete: if isValidId(userId) && isValidId(sessionId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // ---------- Admin Monitoring Activity Log ----------
+    match /activity/{eventId} {
+      allow get: if isValidId(eventId) && (
+        isAdmin() || (isVerifiedUser() && existing().ownerId == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.ownerId == request.auth.uid);
+
+      allow create: if isValidId(eventId)
+        && isVerifiedUser()
+        && isValidActivityEvent(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+  }
+}

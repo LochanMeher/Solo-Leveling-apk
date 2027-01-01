@@ -1,0 +1,6 @@
+{
+  "name": "SOLO LEVELING",
+  "description": "Free offline anime RPG workout & gym tracker with daily quests, achievements, custom splits, RIR logging, and smart progression.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

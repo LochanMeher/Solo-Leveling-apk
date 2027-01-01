@@ -1,0 +1,360 @@
+{
+  "entities": {
+    "HunterSummary": {
+      "title": "Hunter Summary",
+      "description": "Compact per-user summary document containing Gmail identity and RPG progress metrics for cloud sync and admin monitoring.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "hunterName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "equippedTitle": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "rankId": {
+          "type": "string",
+          "enum": ["E", "D", "C", "B", "A", "S", "NATIONAL", "MONARCH"]
+        },
+        "level": {
+          "type": "number"
+        },
+        "totalXP": {
+          "type": "number"
+        },
+        "streakDays": {
+          "type": "number"
+        },
+        "longestStreak": {
+          "type": "number"
+        },
+        "totalWorkouts": {
+          "type": "number"
+        },
+        "totalVolumeKg": {
+          "type": "number"
+        },
+        "totalPRs": {
+          "type": "number"
+        },
+        "totalQuestsCompleted": {
+          "type": "number"
+        },
+        "achievementsCount": {
+          "type": "number"
+        },
+        "programsCount": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "enum": ["kg", "lb"]
+        },
+        "lastActiveDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "lastWorkoutName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "lastWorkoutAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "attributes": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "photoURL",
+        "hunterName",
+        "equippedTitle",
+        "rankId",
+        "level",
+        "totalXP",
+        "streakDays",
+        "longestStreak",
+        "totalWorkouts",
+        "totalVolumeKg",
+        "totalPRs",
+        "totalQuestsCompleted",
+        "achievementsCount",
+        "programsCount",
+        "unit",
+        "lastActiveDate",
+        "lastWorkoutName",
+        "lastWorkoutAt",
+        "attributes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HunterCloudState": {
+      "title": "Hunter Cloud State",
+      "description": "Full structured state snapshot (profile, programs, custom exercises, quests, quest logs, body metrics, exercise records) stored as native Firestore maps and lists.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "version": {
+          "type": "number"
+        },
+        "profile": {
+          "type": "object"
+        },
+        "customExercises": {
+          "type": "array"
+        },
+        "gymProfiles": {
+          "type": "array"
+        },
+        "programs": {
+          "type": "array"
+        },
+        "dailyQuests": {
+          "type": "array"
+        },
+        "questLogs": {
+          "type": "object"
+        },
+        "claimedGateIds": {
+          "type": "array"
+        },
+        "unlockedAchievements": {
+          "type": "object"
+        },
+        "bodyMetrics": {
+          "type": "array"
+        },
+        "totalQuestsCompleted": {
+          "type": "number"
+        },
+        "totalRirLoggedSets": {
+          "type": "number"
+        },
+        "exerciseRecords": {
+          "type": "object"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "version",
+        "profile",
+        "customExercises",
+        "gymProfiles",
+        "programs",
+        "dailyQuests",
+        "questLogs",
+        "claimedGateIds",
+        "unlockedAchievements",
+        "bodyMetrics",
+        "totalQuestsCompleted",
+        "totalRirLoggedSets",
+        "exerciseRecords",
+        "updatedAt"
+      ]
+    },
+    "WorkoutSessionRecord": {
+      "title": "Workout Session Record",
+      "description": "Completed workout session stored per user inside a subcollection to avoid document growth limits.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "programId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "templateId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "startedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "completedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "totalVolumeKg": {
+          "type": "number"
+        },
+        "completedSets": {
+          "type": "number"
+        },
+        "prCount": {
+          "type": "number"
+        },
+        "xpTotal": {
+          "type": "number"
+        },
+        "exercises": {
+          "type": "array"
+        },
+        "xpEarned": {
+          "type": "object"
+        },
+        "statGains": {
+          "type": "object"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "sessionId",
+        "programId",
+        "templateId",
+        "name",
+        "startedAt",
+        "completedAt",
+        "durationSec",
+        "totalVolumeKg",
+        "completedSets",
+        "prCount",
+        "xpTotal",
+        "exercises",
+        "xpEarned",
+        "statGains",
+        "notes",
+        "createdAt"
+      ]
+    },
+    "ActivityEvent": {
+      "title": "Activity Event",
+      "description": "Audit and monitoring event emitted when a hunter links their account, syncs progress, clears a workout, or ranks up.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "hunterName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "type": {
+          "type": "string",
+          "enum": ["account_linked", "workout_completed", "level_up", "rank_up", "cloud_sync"]
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "value": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "email", "hunterName", "type", "summary", "value", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "Admin Record",
+      "description": "Server-managed admin allowlist document used for RBAC checks.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": ["uid"]
+    }
+  },
+  "firestore": {
+    "/hunters/{userId}": {
+      "schema": { "$ref": "#/entities/HunterSummary" },
+      "description": "Summary document per linked Gmail hunter account. PII readable only by owner or verified admin."
+    },
+    "/hunters/{userId}/cloudState/{docId}": {
+      "schema": { "$ref": "#/entities/HunterCloudState" },
+      "description": "Full structured state snapshot for restoring SOLO LEVELING data across devices."
+    },
+    "/hunters/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/WorkoutSessionRecord" },
+      "description": "Individual completed workout sessions stored in a subcollection for scalability."
+    },
+    "/activity/{eventId}": {
+      "schema": { "$ref": "#/entities/ActivityEvent" },
+      "description": "Global monitoring event log readable by verified admin and owning user."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Read/write locked admin allowlist managed only outside client SDKs."
+    }
+  }
+}
