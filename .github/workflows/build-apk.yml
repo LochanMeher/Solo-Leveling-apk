@@ -1,4 +1,3 @@
-
 name: Build SOLO LEVELING Android APK
 
 on:
@@ -6,6 +5,9 @@ on:
   push:
     branches:
       - main
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -27,19 +29,23 @@ jobs:
           java-version: 21
 
       - name: Install dependencies
+        working-directory: ./solo-leveling-apk-project
         run: |
           npm install
           npm install @capacitor/core @capacitor/cli @capacitor/android
 
       - name: Build web application
+        working-directory: ./solo-leveling-apk-project
         run: npm run build
 
       - name: Generate Android project
+        working-directory: ./solo-leveling-apk-project
         run: |
           npx cap add android
           npx cap sync android
 
       - name: Apply app icons
+        working-directory: ./solo-leveling-apk-project
         run: |
           RES=android/app/src/main/res
           for D in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
@@ -48,8 +54,8 @@ jobs:
           done
 
       - name: Build APK
+        working-directory: ./solo-leveling-apk-project/android
         run: |
-          cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
@@ -57,5 +63,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SOLO-LEVELING-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: solo-leveling-apk-project/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
